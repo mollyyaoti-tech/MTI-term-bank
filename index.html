@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MTI Terminology Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="app-header">
+      <h1>MTI Terminology Manager</h1>
+      <p class="subtitle">Bilingual terminology collection for translation &amp; interpreting (Chinese &harr; English)</p>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="summary-cards" id="summary-cards" aria-label="Summary statistics">
+      <div class="card card-total"><span class="card-number" id="stat-total">0</span><span class="card-label">Total Terms</span></div>
+      <div class="card card-new"><span class="card-number" id="stat-new">0</span><span class="card-label">New</span></div>
+      <div class="card card-review"><span class="card-number" id="stat-needs-review">0</span><span class="card-label">Needs Review</span></div>
+      <div class="card card-mastered"><span class="card-number" id="stat-mastered">0</span><span class="card-label">Mastered</span></div>
+      <div class="card card-domains"><span class="card-number" id="stat-domains">0</span><span class="card-label">Domains</span></div>
+    </section>
+
+    <!-- Toolbar -->
+    <section class="toolbar" id="toolbar">
+      <div class="toolbar-row toolbar-actions">
+        <button class="btn btn-primary" id="btn-add">+ Add New Term</button>
+        <button class="btn btn-secondary" id="btn-review">Review Mode</button>
+        <button class="btn btn-secondary" id="btn-batch">Batch Add</button>
+        <div class="spacer"></div>
+        <button class="btn btn-outline" id="btn-export-csv">Export CSV</button>
+        <button class="btn btn-outline" id="btn-export-json">Export JSON</button>
+        <button class="btn btn-outline" id="btn-import-json">Import JSON</button>
+        <button class="btn btn-danger-outline" id="btn-clear">Clear All</button>
+      </div>
+      <div class="toolbar-row toolbar-filters">
+        <input type="text" id="search-input" class="search-input" placeholder="Search terms, definitions, domain, notes&hellip;" aria-label="Search terms">
+        <select id="filter-domain" class="filter-select" aria-label="Filter by domain">
+          <option value="">All Domains</option>
+        </select>
+        <select id="filter-status" class="filter-select" aria-label="Filter by status">
+          <option value="">All Statuses</option>
+          <option value="new">New</option>
+          <option value="learning">Learning</option>
+          <option value="mastered">Mastered</option>
+          <option value="needs-review">Needs Review</option>
+        </select>
+        <select id="sort-by" class="filter-select" aria-label="Sort entries">
+          <option value="dateAdded-desc">Date Added (newest)</option>
+          <option value="dateAdded-asc">Date Added (oldest)</option>
+          <option value="termA-asc">Term A&ndash;Z</option>
+          <option value="termA-desc">Term Z&ndash;A</option>
+          <option value="termB-asc">Term B A&ndash;Z</option>
+          <option value="termB-desc">Term B Z&ndash;A</option>
+          <option value="domain-asc">Domain A&ndash;Z</option>
+        </select>
+        <button class="btn btn-outline btn-columns" id="btn-columns" title="Choose visible fields">Columns</button>
+        <button class="btn btn-outline" id="btn-settings" title="Cloud sync settings">Settings</button>
+      </div>
+    </section>
+
+    <!-- Domain Presets -->
+    <section class="domain-presets" id="domain-presets">
+      <span class="presets-label">Quick domain presets:</span>
+      <button class="domain-btn" data-domain="Legal">Legal</button>
+      <button class="domain-btn" data-domain="Court">Court</button>
+      <button class="domain-btn" data-domain="Tribunal">Tribunal</button>
+      <button class="domain-btn" data-domain="Medical">Medical</button>
+      <button class="domain-btn" data-domain="Public Health">Public Health</button>
+      <button class="domain-btn" data-domain="Migration">Migration</button>
+      <button class="domain-btn" data-domain="Customs">Customs</button>
+      <button class="domain-btn" data-domain="Education">Education</button>
+      <button class="domain-btn" data-domain="Finance">Finance</button>
+      <button class="domain-btn" data-domain="Housing/Tenancy">Housing/Tenancy</button>
+      <button class="domain-btn active" data-domain="">All</button>
+    </section>
+
+    <!-- Connection & Storage Info -->
+    <div class="storage-info">
+      <span class="storage-info-text">
+        <span class="conn-indicator" id="conn-indicator"></span>
+        <span id="conn-status-text">Cloud sync not configured</span>
+      </span>
+      <span class="backup-status" id="backup-status"></span>
+    </div>
+
+    <!-- Cloud Sync Section -->
+    <section class="cloud-sync-section" id="cloud-sync-section">
+      <div class="cloud-sync-header">
+        <span class="cloud-sync-title">Cloud Sync</span>
+        <span class="cloud-sync-badge" id="cloud-sync-badge">Not configured</span>
+      </div>
+      <div class="cloud-sync-body">
+        <div class="cloud-sync-info" id="cloud-sync-info">
+          <span class="cloud-sync-detail" id="cloud-sync-detail-status">Connect to Google Sheets for automatic backup and cross-device access.</span>
+          <span class="cloud-sync-detail cloud-sync-meta" id="cloud-sync-detail-time"></span>
+          <span class="cloud-sync-detail cloud-sync-meta" id="cloud-sync-detail-count"></span>
+        </div>
+        <div class="cloud-sync-actions" id="cloud-sync-actions">
+          <button class="btn btn-primary btn-sm" id="btn-sync-now">Sync Now</button>
+          <button class="btn btn-outline btn-sm" id="btn-sync-settings">Configure</button>
+          <button class="btn btn-danger-outline btn-sm hidden" id="btn-sync-disconnect">Disconnect</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Entries List -->
+    <section class="entries-section" id="entries-section">
+      <div class="entries-header">
+        <span class="entries-count" id="entries-count">Showing 0 entries</span>
+      </div>
+      <div class="entries-list" id="entries-list">
+        <div class="empty-state" id="empty-state">
+          <p>No terminology entries yet.</p>
+          <p>Click <strong>+ Add New Term</strong> to get started, or import a JSON backup.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-overlay hidden" id="modal-overlay">
+    <div class="modal" role="dialog" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title">Add New Term</h2>
+        <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="entry-form" novalidate>
+          <h3 class="form-section-title">Side A (CN)</h3>
+          <div class="form-row">
+            <div class="form-group form-group-wide">
+              <label for="field-termA">Term A (Chinese) <span class="required">*</span></label>
+              <input type="text" id="field-termA" required placeholder="e.g. 法律援助">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-posA">Part of Speech</label>
+              <input type="text" id="field-posA" placeholder="noun, verb, adjective&hellip;">
+            </div>
+            <div class="form-group">
+              <label for="field-sourceA">Source / Reference</label>
+              <input type="text" id="field-sourceA" placeholder="Dictionary, document&hellip;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="field-defA">Definition</label>
+            <textarea id="field-defA" rows="2" placeholder="Define the term in Chinese&hellip;"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="field-contextA">Context Sentence</label>
+            <textarea id="field-contextA" rows="2" placeholder="Example sentence in Chinese&hellip;"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-altA">Alternative Terms</label>
+              <input type="text" id="field-altA" placeholder="Other forms or synonyms">
+            </div>
+            <div class="form-group">
+              <label for="field-notesA">Notes</label>
+              <input type="text" id="field-notesA" placeholder="Additional notes">
+            </div>
+          </div>
+
+          <h3 class="form-section-title">Side B (EN)</h3>
+          <div class="form-row">
+            <div class="form-group form-group-wide">
+              <label for="field-termB">Term B (English) <span class="required">*</span></label>
+              <input type="text" id="field-termB" required placeholder="e.g. Legal Aid">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-posB">Part of Speech</label>
+              <input type="text" id="field-posB" placeholder="noun, verb, adjective&hellip;">
+            </div>
+            <div class="form-group">
+              <label for="field-sourceB">Source / Reference</label>
+              <input type="text" id="field-sourceB" placeholder="Dictionary, document&hellip;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="field-defB">Definition</label>
+            <textarea id="field-defB" rows="2" placeholder="Define the term in English&hellip;"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="field-contextB">Context Sentence</label>
+            <textarea id="field-contextB" rows="2" placeholder="Example sentence in English&hellip;"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-altB">Alternative Terms</label>
+              <input type="text" id="field-altB" placeholder="Other forms or synonyms">
+            </div>
+            <div class="form-group">
+              <label for="field-notesB">Notes</label>
+              <input type="text" id="field-notesB" placeholder="Additional notes">
+            </div>
+          </div>
+
+          <h3 class="form-section-title">Shared Information</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-domain">Domain</label>
+              <input type="text" id="field-domain" list="domain-list" placeholder="e.g. Legal, Medical&hellip;">
+              <datalist id="domain-list">
+                <option value="Legal">
+                <option value="Court">
+                <option value="Tribunal">
+                <option value="Medical">
+                <option value="Public Health">
+                <option value="Migration">
+                <option value="Customs">
+                <option value="Education">
+                <option value="Finance">
+                <option value="Housing/Tenancy">
+              </datalist>
+              <div class="domain-quick-insert">
+                <button type="button" class="mini-domain-btn" data-domain="Legal">Legal</button>
+                <button type="button" class="mini-domain-btn" data-domain="Court">Court</button>
+                <button type="button" class="mini-domain-btn" data-domain="Medical">Medical</button>
+                <button type="button" class="mini-domain-btn" data-domain="Finance">Finance</button>
+                <button type="button" class="mini-domain-btn" data-domain="Migration">Migration</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="field-subdomain">Subdomain</label>
+              <input type="text" id="field-subdomain" placeholder="e.g. Criminal Procedure">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-register">Register</label>
+              <select id="field-register">
+                <option value="">&mdash; Select &mdash;</option>
+                <option value="formal">Formal</option>
+                <option value="semi-formal">Semi-formal</option>
+                <option value="technical">Technical</option>
+                <option value="legal">Legal</option>
+                <option value="medical">Medical</option>
+                <option value="government">Government</option>
+                <option value="plain English">Plain English</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="field-status">Status</label>
+              <select id="field-status">
+                <option value="new">New</option>
+                <option value="learning">Learning</option>
+                <option value="mastered">Mastered</option>
+                <option value="needs-review">Needs Review</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="field-collocations">Collocations / Common Phrases</label>
+            <textarea id="field-collocations" rows="2" placeholder="e.g. file a claim, legal aid application&hellip;"></textarea>
+          </div>
+          <input type="hidden" id="field-id" value="">
+          <div class="form-actions">
+            <button type="button" class="btn btn-outline" id="btn-form-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-form-save">Save Entry</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Review Modal -->
+  <div class="modal-overlay hidden" id="review-overlay">
+    <div class="modal modal-review" role="dialog" aria-labelledby="review-title">
+      <div class="modal-header">
+        <h2 id="review-title">Review Mode</h2>
+        <button class="modal-close" id="review-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="review-progress" id="review-progress">Term 0 of 0</div>
+        <div class="review-card" id="review-card">
+          <div class="review-field">
+            <label>Term A (CN)</label>
+            <div class="review-value review-source" id="review-termA"></div>
+          </div>
+          <div class="review-field hidden" id="review-termB-field">
+            <label>Term B (EN)</label>
+            <div class="review-value" id="review-termB"></div>
+          </div>
+          <div class="review-field hidden" id="review-defA-field">
+            <label>Definition (CN)</label>
+            <div class="review-value" id="review-defA"></div>
+          </div>
+          <div class="review-field hidden" id="review-defB-field">
+            <label>Definition (EN)</label>
+            <div class="review-value" id="review-defB"></div>
+          </div>
+          <div class="review-field hidden" id="review-domain-field">
+            <label>Domain</label>
+            <div class="review-value" id="review-domain"></div>
+          </div>
+        </div>
+        <div class="review-actions" id="review-actions">
+          <button class="btn btn-secondary" id="review-reveal">Reveal Answer</button>
+          <button class="btn btn-success hidden" id="review-know">&check; I Know This</button>
+          <button class="btn btn-warning hidden" id="review-needs-review">&osol; Needs Review</button>
+        </div>
+        <div class="review-done hidden" id="review-done">
+          <p>All done! You have reviewed all terms in the current filter.</p>
+          <button class="btn btn-primary" id="review-close-done">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Add Modal -->
+  <div class="modal-overlay hidden" id="batch-overlay">
+    <div class="modal modal-batch" role="dialog" aria-labelledby="batch-title">
+      <div class="modal-header">
+        <h2 id="batch-title">Batch Add Terms</h2>
+        <button class="modal-close" id="batch-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="batch-description">Paste tab-separated or comma-separated data below. Each line should contain one entry. <strong>Term A (CN)</strong> and <strong>Term B (EN)</strong> are required.</p>
+
+        <div class="batch-input-section">
+          <textarea id="batch-textarea" rows="8" placeholder="Paste your data here...&#10;&#10;Example (tab&thinsp;separated):&#10;Term A (CN)&#9;Term B (EN)&#9;Domain&#9;Difficulty&#10;法律援助&#9;Legal Aid&#9;Legal&#9;medium&#10;保释聆讯&#9;Bail Hearing&#9;Court&#9;easy"></textarea>
+        </div>
+
+        <div class="batch-options">
+          <div class="batch-option-group">
+            <label for="batch-delimiter">Delimiter</label>
+            <select id="batch-delimiter">
+              <option value="tab">Tab</option>
+              <option value="comma">Comma</option>
+              <option value="pipe">Pipe (|)</option>
+              <option value="semicolon">Semicolon (;)</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="batch-option-group hidden" id="batch-custom-group">
+            <label for="batch-custom-delimiter">Custom delimiter</label>
+            <input type="text" id="batch-custom-delimiter" maxlength="5" placeholder="e.g. ||">
+          </div>
+          <div class="batch-option-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="batch-has-header" checked>
+              First row has headers
+            </label>
+          </div>
+          <div class="batch-option-group batch-parse-group">
+            <button type="button" class="btn btn-secondary" id="batch-parse">Parse</button>
+          </div>
+        </div>
+
+        <div class="batch-preview hidden" id="batch-preview">
+          <h3 class="batch-section-title">Column Mapping</h3>
+          <p class="batch-hint">Map each column to a field. Required: Term A (CN), Term B (EN).</p>
+          <div id="batch-mapping" class="batch-mapping-grid"></div>
+
+          <h3 class="batch-section-title">Preview</h3>
+          <div id="batch-preview-table"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" id="batch-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary hidden" id="batch-import">Import All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Column Visibility Modal -->
+  <div class="modal-overlay hidden" id="columns-overlay">
+    <div class="modal modal-columns" role="dialog" aria-labelledby="columns-title">
+      <div class="modal-header">
+        <h2 id="columns-title">Visible Fields</h2>
+        <button class="modal-close" id="columns-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="columns-description">Choose which fields appear in the entry list cards. Changes take effect immediately.</p>
+        <div class="columns-grid" id="columns-grid"></div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" id="columns-reset">Reset Defaults</button>
+          <button type="button" class="btn btn-primary" id="columns-done">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay hidden" id="settings-overlay">
+    <div class="modal modal-settings" role="dialog" aria-labelledby="settings-title">
+      <div class="modal-header">
+        <h2 id="settings-title">Cloud Sync Settings</h2>
+        <button class="modal-close" id="settings-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="settings-description">Connect this app to a Google Sheet via an Apps Script Web App. All terminology data will sync to the cloud.</p>
+
+        <div class="form-group">
+          <label for="settings-api-url">Apps Script Web App URL</label>
+          <input type="url" id="settings-api-url" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+
+        <div class="settings-actions">
+          <button type="button" class="btn btn-secondary" id="settings-test">Test Connection</button>
+          <span id="settings-test-result" class="settings-test-result"></span>
+        </div>
+
+        <div class="settings-info">
+          <p><strong>Not sure how to set this up?</strong></p>
+          <ol>
+            <li>Create a Google Sheet with a sheet named <code>Terms</code> and the required headers.</li>
+            <li>Open Extensions &rarr; Apps Script, paste the <code>Code.gs</code> file, set your Sheet ID, and deploy as a Web App.</li>
+            <li>Paste the Web App URL above and click <strong>Test Connection</strong>.</li>
+          </ol>
+          <p>See <code>Code.gs</code> in the project folder and <code>README.md</code> for full instructions.</p>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" id="settings-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="settings-save">Save &amp; Sync</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input -->
+  <input type="file" id="import-file-input" accept=".json" style="display:none">
+
+  <script src="script.js"></script>
+</body>
+</html>
